@@ -1,43 +1,89 @@
-# This workflow will install dependencies, cache them, and run the server for the school-closing project
-
 name: School Closing CI
 
 on:
   push:
-    branches: ["main"]
+    branches: [main]
   pull_request:
-    branches: ["main"]
+    branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
-  build:
+  test:
     runs-on: ubuntu-22.04
-    environment: Production
-    env:
-      PORT: ${{ secrets.PORT }}
-      HOST: ${{ secrets.HOST }}
-      CLOSING_DATA_1: ${{ secrets.CLOSING_DATA_1 }}
-
-    strategy:
-      matrix:
-        node-version: [22.x]
-        # See supported Node.js release schedule at https://nodejs.org/en/about/releases/
-
     steps:
       - uses: actions/checkout@v4
-      - name: Use Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: ${{ matrix.node-version }}
-          cache: "npm"
+          node-version: 22.x
+          cache: npm
       - run: npm ci
-      - name: Set environment variables
-        run: echo "PORT=${{ secrets.PORT }}\nHOST=${{ secrets.HOST }}\nCLOSING_DATA_1=${{ secrets.CLOSING_DATA_1 }}" > .env
-      - run: docker build . --file Dockerfile --tag school-closing-api:latest
-      - run: |
-          docker run -d \
-            -p $PORT:$PORT \
-            -e PORT=$PORT \
-            -e HOST=$HOST \
-            -e CLOSING_DATA_1=$CLOSING_DATA_1 \
-            --name school-closing-api \
-            school-closing-api:latest
+      - run: npm run lint
+      - run: npm test
+      - run: npm audit --audit-level=high
+
+  image:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --tag school-closing-api:test .
+      - name: Check the container with the offline closure fixture
+        run: |
+          docker run --detach --name school-closing-test \
+            --volume "$PWD/test:/fixture:ro" \
+            --env CLOSING_DATA_1=http://127.0.0.1:31234/closings \
+            school-closing-api:test sh -c 'node /fixture/fixture-upstream.js & exec node server.js'
+          trap 'docker logs school-closing-test; docker rm -f school-closing-test' EXIT
+          for attempt in {1..20}; do
+            if docker exec school-closing-test wget -qO- http://127.0.0.1:3023/api/health; then
+              docker exec school-closing-test node -e "
+                fetch('http://127.0.0.1:3023/api/closures').then(r => r.json()).then(({metadata}) => {
+                  if (metadata.closedSchools !== 1 || metadata.sourceNotices.length !== 4) process.exit(1);
+                })"
+              exit 0
+            fi
+            sleep 1
+          done
+          exit 1
+      - name: Save the tested image for publication
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: docker save school-closing-api:test -o image.tar
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          name: tested-image
+          path: image.tar
+          retention-days: 1
+
+  publish:
+    needs: image
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    environment: Production
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    concurrency: publish-school-closing
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: tested-image
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish the tested commit and update latest only for the current main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          docker load -i image.tar
+          docker tag school-closing-api:test "$image:$GITHUB_SHA"
+          docker push "$image:$GITHUB_SHA"
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA" ]; then
+            docker tag school-closing-api:test "$image:latest"
+            docker push "$image:latest"
+          fi

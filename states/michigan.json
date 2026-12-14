@@ -94,12 +94,14 @@
                 "Mar Lee School District",
                 "Marshall Public Schools",
                 "Pennfield Schools",
-                "Tekonsha Community Schools",
-                "Union City Community Schools"
+                "Tekonsha Community Schools"
             ],
             "Eaton County": [
                 "Bellevue Community Schools",
                 "Olivet Community Schools"
+            ],
+            "Branch County": [
+                "Union City Community Schools"
             ]
         },
         "Charlevoix-Emmet Intermediate School District": {
@@ -125,7 +127,6 @@
             "Cheboygan County": [
                 "Cheboygan Area Schools",
                 "Inland Lakes Schools",
-                "Mackinaw City Public Schools",
                 "Wolverine Community Schools"
             ],
             "Otsego County": [
@@ -137,6 +138,9 @@
                 "Onaway Area Community School District",
                 "Posen Consolidated School District No. 9",
                 "Rogers City Area Schools"
+            ],
+            "Emmet County": [
+                "Mackinaw City Public Schools"
             ]
         },
         "Clare-Gladwin Regional Education Service District": {
@@ -183,7 +187,6 @@
         },
         "Delta-Schoolcraft Intermediate School District": {
             "Delta County": [
-                "Bark River-Harris School District",
                 "Big Bay de Noc School District",
                 "Escanaba Area Public Schools",
                 "Gladstone Area Schools",
@@ -192,6 +195,9 @@
             ],
             "Schoolcraft County": [
                 "Manistique Area Schools"
+            ],
+            "Menominee County": [
+                "Bark River-Harris School District"
             ]
         },
         "Dickinson-Iron Intermediate School District": {
@@ -313,7 +319,6 @@
             "Huron County": [
                 "Bad Axe Public Schools",
                 "Caseville Public Schools",
-                "Church School District",
                 "Colfax Township School District 1F",
                 "Elkton-Pigeon-Bay Port Laker Schools",
                 "Harbor Beach Community Schools",
@@ -336,9 +341,11 @@
                 "Mason Public Schools",
                 "Okemos Public Schools",
                 "Stockbridge Community Schools",
-                "Waverly Community Schools",
                 "Webberville Community Schools",
                 "Williamston Community Schools"
+            ],
+            "Eaton County": [
+                "Waverly Community Schools"
             ]
         },
         "Ionia Intermediate School District": {
@@ -451,7 +458,6 @@
         },
         "Macomb Intermediate School District": {
             "Macomb County": [
-                "Anchor Bay School District",
                 "Armada Area Schools",
                 "Center Line Public Schools",
                 "Chippewa Valley Schools",
@@ -472,6 +478,9 @@
                 "Van Dyke Public Schools",
                 "Warren Consolidated Schools",
                 "Warren Woods Public Schools"
+            ],
+            "St. Clair County": [
+                "Anchor Bay School District"
             ]
         },
         "Manistee Intermediate School District": {
@@ -534,7 +543,7 @@
                 "Dundee Community Schools",
                 "Ida Public Schools",
                 "Jefferson Schools",
-                "Mason Colsolidated Schools",
+                "Mason Consolidated Schools",
                 "Monroe Public Schools",
                 "Summerfield Schools",
                 "Whiteford Agricultural School District"
@@ -557,7 +566,7 @@
                 "Holton Public Schools",
                 "Mona Shores Public School District",
                 "Montague Area Public Schools",
-                "Muskegon Heights School District",
+                "Muskegon Heights Public School Academy System",
                 "Public Schools of the City of Muskegon",
                 "North Muskegon Public Schools",
                 "Oakridge Public Schools",
@@ -589,7 +598,6 @@
                 "Frankfort-Elberta Area Schools"
             ],
             "Grand Traverse County": [
-                "Buckley Community Schools",
                 "Kingsley Area Schools",
                 "Traverse City Area Public Schools"
             ],
@@ -603,6 +611,9 @@
                 "Leland Public School District",
                 "Northport Public School District",
                 "Suttons Bay Public Schools"
+            ],
+            "Wexford County": [
+                "Buckley Community Schools"
             ]
         },
         "Oakland Schools": {
@@ -612,7 +623,6 @@
                 "Birmingham Public Schools",
                 "Bloomfield Hills School District",
                 "Brandon School District",
-                "Clarenceville School District",
                 "Clarkston Community Schools",
                 "Clawson Public Schools",
                 "Farmington Public Schools",
@@ -635,6 +645,9 @@
                 "Walled Lake School District",
                 "Waterford School District",
                 "West Bloomfield School District"
+            ],
+            "Wayne County": [
+                "Clarenceville School District"
             ]
         },
         "Ottawa Area Intermediate School District": {
@@ -766,17 +779,17 @@
                 "Crestwood School District",
                 "Dearborn City School District",
                 "Dearborn Heights School District 7",
-                "Detroit City School District",
                 "Detroit Public Schools Community District",
                 "Ecorse Public Schools",
                 "Flat Rock Community Schools",
+                "Fostering Leadership Academy",
                 "Garden City Public Schools",
                 "Gibraltar School District",
                 "Grosse Ile Township Schools",
                 "Grosse Pointe Public Schools",
                 "School District of the City of Hamtramck",
                 "The School District of the City of Harper Woods",
-                "Highland Park City Schools",
+                "Highland Park Public School Academy System",
                 "Huron School District",
                 "School District of the City of Lincoln Park",
                 "Livonia Public Schools School District",
@@ -832,7 +845,6 @@
         "Other": {
             "Misc": [
                 "Foster's Childcare and Learning Cen",
-                "Fostering Leadership Academy",
                 "LACC Childcare Acdmy",
                 "Merrill Palmer Skillman Inst ECC",
                 "New Morning",
