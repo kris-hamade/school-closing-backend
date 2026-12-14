@@ -31,6 +31,10 @@ function createApp({ store, config, logger = console, simulation }) {
   });
 
   if (simulation) app.use('/simulation', simulation.router);
+  if (simulation) app.get('/api/closures', (req, res, next) => {
+    res.set({ 'Cache-Control': 'no-store', 'X-School-Simulation': 'true', 'X-Robots-Tag': 'noindex, nofollow' });
+    return simulation.sendSnapshot(res);
+  });
 
   const cachedJson = (req, res, body, maxAge = 60) => {
     const etag = setCacheHeaders(res, body, store.getData().metadata.lastUpdated, maxAge);

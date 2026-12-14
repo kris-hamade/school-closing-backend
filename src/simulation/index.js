@@ -30,12 +30,16 @@ function createSimulation({ logger, getNumbers }) {
     res.send(renderPage(round, published?.round === round.id, intervalMs));
   });
   router.get('/api/closures', (req, res) => {
+    return sendSnapshot(res);
+  });
+
+  function sendSnapshot(res) {
     if (!published || store.getData().metadata.fetchError) {
       return res.status(503).json({ simulated: true, error: 'Simulation snapshot unavailable' });
     }
     const data = store.getData();
     res.json({ ...data, metadata: { ...data.metadata, simulated: true, ...published } });
-  });
+  }
 
   // Fetch the actual rendered page through the same scraper as the station.
   // No client request, proxy setting or Host header selects the internal URL.
@@ -61,7 +65,7 @@ function createSimulation({ logger, getNumbers }) {
   }
 
   return {
-    router,
+    router, sendSnapshot,
     start({ address, port }) {
       const host = address === '0.0.0.0' ? '127.0.0.1' : address === '::' ? '::1' : address;
       const url = `http://${host.includes(':') ? '[' + host + ']' : host}:${port}/simulation`;
