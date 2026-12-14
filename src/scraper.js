@@ -1,20 +1,43 @@
 const axios = require('axios');
-const cheerio = require('cheerio');
+const { parseDocument, DomUtils } = require('htmlparser2');
+
+function withClasses(...required) {
+  return (element) => {
+    const classes = element.attribs.class?.split(/\s+/);
+    return classes && required.every((name) => classes.includes(name));
+  };
+}
+
+function childText(parent, ...classes) {
+  const element = parent && DomUtils.findOne(withClasses(...classes), parent.children);
+  return element ? DomUtils.textContent(element).replace(/\s+/g, ' ').trim() : '';
+}
 
 function extractClosureEntries(html) {
   if (typeof html !== 'string' || !html.trim()) throw new Error('Upstream returned an empty response');
-  const $ = cheerio.load(html);
-  const elements = $('.closing');
-  if (!elements.length) throw new Error('Upstream HTML did not contain expected closure elements');
+  const document = parseDocument(html);
+  const elements = DomUtils.findAll(withClasses('closing'), document.children);
+  if (!elements.length) {
+    const module = DomUtils.findOne(withClasses('module--closings'), document.children);
+    const message = childText(module, 'inner');
+    if (/^There are currently no active closings or delays\.?$/i.test(message)) {
+      return { entries: [], diagnostics: { sourceElementCount: 0, malformedEntries: [] } };
+    }
+    throw new Error('Upstream HTML did not contain expected closure elements');
+  }
 
   const entries = [];
   const malformed = [];
-  elements.each((_, element) => {
-    const schoolName = $(element).find('.text--primary.js-sort-value').first().text().trim();
-    const closureStatus = $(element).find('.text--secondary').first().text().trim();
-    if (!schoolName || !closureStatus) malformed.push({ schoolName: schoolName || null, closureStatus: closureStatus || null });
-    else if (/\bclosed\b/i.test(closureStatus) && !/\bnot\s+closed\b/i.test(closureStatus)) entries.push({ schoolName, closureStatus });
-  });
+  for (const element of elements) {
+    const schoolName = childText(element, 'text--primary', 'js-sort-value');
+    const closureStatus = childText(element, 'text--secondary');
+    // The station also uses text--secondary for an ISO timestamp.
+    if (!schoolName || !closureStatus || /^\d{4}-\d\d-\d\dT/.test(closureStatus)) {
+      malformed.push({ schoolName: schoolName || null, closureStatus: closureStatus || null });
+    } else {
+      entries.push({ schoolName, closureStatus });
+    }
+  }
   if (malformed.length === elements.length) throw new Error('All upstream closure elements were malformed');
 
   const deduplicated = [...new Map(entries.map((entry) => [`${entry.schoolName}\0${entry.closureStatus}`, entry])).values()];

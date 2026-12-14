@@ -1,5 +1,12 @@
 const { findMatches } = require('./matching');
 
+// Keep the station's wording for dates, delays and partial closures. Only
+// count explicit full closures, never e.g. "Offices closed" or "Not closed".
+function isClosed(status) {
+  return /^closed\b/i.test(status) &&
+    !/\b(only|except|early|after[- ]school|evening|pre-?school|offices?|activities|grades?|child\s?care|half[- ]day|partial|elementary|high school|middle school)\b/i.test(status);
+}
+
 function buildClosureSnapshot(schools, sourceEntries, options = {}) {
   const checkedAt = Object.hasOwn(options, 'checkedAt') ? options.checkedAt : new Date().toISOString();
   const previous = options.previousClosures || null;
@@ -15,19 +22,20 @@ function buildClosureSnapshot(schools, sourceEntries, options = {}) {
     stats[item.isd].totalCount += 1;
     const match = assignments.get(item.key);
     const old = previous?.[item.isd]?.[item.county]?.[item.school];
-    const closed = Boolean(match);
+    const closed = Boolean(match && isClosed(match.closureStatus));
     if (closed) {
       closedSchools += 1;
       stats[item.isd].closedCount += 1;
     }
     closures[item.isd][item.county][item.school] = {
       closed,
+      ...(item.aliases?.length ? { aliases: item.aliases } : {}),
       matchScore: match ? Math.round(match.score) : null,
       originalStatus: match?.closureStatus || null,
       matchedSourceName: match?.schoolName || null,
       lastChecked: checkedAt,
       firstSeen: old?.firstSeen || checkedAt,
-      lastStatusChange: old && old.closed !== closed ? checkedAt : (old?.lastStatusChange || null)
+      lastStatusChange: old && old.originalStatus !== (match?.closureStatus || null) ? checkedAt : (old?.lastStatusChange || null)
     };
   }
 
@@ -52,9 +60,11 @@ function detectChanges(previous, current, timestamp) {
   walk(current, ({ isd, county, school, status }) => {
     const old = previous?.[isd]?.[county]?.[school];
     if (!old) changes.schoolsAdded.push({ timestamp, isd, county, school });
-    else if (old.closed !== status.closed) changes.statusChanges.push({
+    else if (old.closed !== status.closed || old.originalStatus !== status.originalStatus) changes.statusChanges.push({
       timestamp, isd, county, school,
-      from: old.closed ? 'closed' : 'open', to: status.closed ? 'closed' : 'open'
+      from: old.closed ? 'closed' : old.originalStatus ? 'notice' : 'unreported',
+      to: status.closed ? 'closed' : status.originalStatus ? 'notice' : 'unreported',
+      previousStatus: old.originalStatus, originalStatus: status.originalStatus
     });
   });
   walk(previous, ({ isd, county, school }) => {

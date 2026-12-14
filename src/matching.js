@@ -14,6 +14,9 @@ function normalizeSchoolName(name = '') {
     .replace(/\b(mt)\.?\b/g, 'mount')
     .replace(/\b(st|ste)\.?\b/g, 'saint')
     .replace(/\b(twp)\.?\b/g, 'township')
+    .replace(/\bdist\b\.?/g, 'district')
+    .replace(/^(?:the )?school district of (?:the city of )?/i, '')
+    .replace(/\b(?:community|area) school district\b/g, '')
     .replace(/\b(school district|public school district|public schools|public school|community schools|area schools|consolidated schools?|intermediate school district|schools|school)\b/gi, '')
     .replace(/\b(district|no\.?\s*\d+)\b/gi, '')
     .replace(/[^a-z0-9]+/g, ' ')
@@ -66,28 +69,38 @@ function getBestMatchScore(sourceName, targetName) {
 
 function findMatches(sourceEntries, schools, threshold = 85) {
   const assignments = new Map();
-  const sourceMatches = new Map(sourceEntries.map((_, index) => [index, []]));
-
-  for (const school of schools) {
-    let best = null;
-    sourceEntries.forEach((entry, sourceIndex) => {
-      const score = getBestMatchScore(entry.schoolName, school.school);
-      if (score >= threshold && hasMeaningfulOverlap(entry.schoolName, school.school) && (!best || score > best.score)) {
-        best = { ...entry, sourceIndex, score };
-      }
-    });
-    if (best) {
-      assignments.set(school.key, best);
-      sourceMatches.get(best.sourceIndex).push({ key: school.key, school: school.school, score: Math.round(best.score) });
-    }
-  }
-
   const unmatched = [];
   const ambiguous = [];
+  const directory = schools.map(({ key, school, aliases = [] }) => {
+    const names = [school, ...aliases].map((value) => value.toLowerCase());
+    return { key, school, names, normalized: names.map(normalizeSchoolName) };
+  });
   sourceEntries.forEach((entry, index) => {
-    const matches = sourceMatches.get(index);
-    if (!matches.length) unmatched.push(entry);
-    if (matches.length > 1) ambiguous.push({ ...entry, matches });
+    const name = entry.schoolName.toLowerCase();
+    const normalized = normalizeSchoolName(name);
+    let candidates = directory.filter((item) => item.names.includes(name));
+    // A single building or program must never close its parent district.
+    const building = /\b(elem(?:entary)?|middle|high|hs|ms|preschool|campus|daycare|childcare|center|centre|program|bus|transportation)\b/i.test(name);
+    if (!candidates.length && normalized && !building) {
+      candidates = directory.filter((item) => item.normalized.includes(normalized));
+      if (!candidates.length) {
+        candidates = directory.filter((item) =>
+          fuzzball.ratio(normalized, item.normalized[0]) >= 82 &&
+          hasMeaningfulOverlap(name, item.school)
+        );
+      }
+    }
+    const matches = candidates.map((item) => ({
+      key: item.key, school: item.school,
+      score: item.names.includes(name) || item.normalized.includes(normalized) ? 100 : getBestMatchScore(name, item.school)
+    })).filter((match) => match.score >= threshold);
+    if (!matches.length) return unmatched.push(entry);
+    if (matches.length > 1) return ambiguous.push({ ...entry, matches });
+    const { key, score } = matches[0];
+    const previous = assignments.get(key);
+    if (!previous || score > previous.score) {
+      assignments.set(key, { ...entry, sourceIndex: index, score });
+    }
   });
   return { assignments, unmatched, ambiguous };
 }

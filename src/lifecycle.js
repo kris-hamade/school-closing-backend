@@ -26,12 +26,15 @@ function createService({ config, logger = console, requester, sleep } = {}) {
   return {
     app, server, store, refresh,
     async start() {
-      try { await refresh(); }
-      catch (error) { logger.error('Initial closure refresh failed; starting in degraded mode', { error: error.message }); }
       await new Promise((resolve, reject) => {
         server.once('error', reject);
         server.listen(config.port, config.host, () => { server.off('error', reject); resolve(); });
       });
+      // Liveness is available while the initial request retries. Data routes
+      // remain unavailable until a validated snapshot exists.
+      try { await refresh(); }
+      catch (error) { logger.error('Initial closure refresh failed; starting in degraded mode', { error: error.message }); }
+      if (stopping) return server;
       poller.start();
       logger.info('School closing API listening', { host: config.host, port: server.address().port, ready: store.isReady() });
       return server;

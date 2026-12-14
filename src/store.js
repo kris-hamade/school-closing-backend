@@ -17,7 +17,7 @@ class ClosureStore {
         lastUpdated: null, lastAttempt: null, dataSource: publicSource,
         totalSchools: schools.length, closedSchools: 0, fetchError: null,
         pullHistory: [], unmatchedSourceEntries: [], ambiguousSourceEntries: [],
-        sourceElementCount: 0, malformedSourceEntries: []
+        sourceElementCount: 0, malformedSourceEntries: [], sourceNotices: []
       },
       isdStatus: baseline.isdStatus
     };
@@ -60,6 +60,7 @@ class ClosureStore {
           unmatchedSourceEntries: snapshot.diagnostics.unmatchedSourceEntries,
           ambiguousSourceEntries: snapshot.diagnostics.ambiguousSourceEntries,
           sourceElementCount: diagnostics.sourceElementCount || 0,
+          sourceNotices: entries,
           malformedSourceEntries: diagnostics.malformedEntries || []
         },
         isdStatus: snapshot.isdStatus

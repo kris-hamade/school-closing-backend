@@ -61,6 +61,14 @@ function createApp({ store, config, logger = console }) {
     res.json({ status: 'alive', timestamp: new Date().toISOString(), uptime: process.uptime() });
   });
 
+  // The initial directory has no observations. Never publish it as a successful check.
+  app.get(['/api/closures', '/api/closures/school/:name', '/api/closures/isd/:name',
+    '/api/closures/summary', '/api/closures/isd-status'], (req, res, next) => {
+    if (store.isReady()) return next();
+    res.set('Cache-Control', 'no-store');
+    return sendError(res, 503, 'No closure report has been received yet');
+  });
+
   app.get('/api/closures', (req, res) => cachedJson(req, res, store.getData()));
 
   app.get('/api/closures/school/:schoolName', (req, res) => {
@@ -75,21 +83,24 @@ function createApp({ store, config, logger = console }) {
     outer: for (const [isd, counties] of Object.entries(closures)) {
       for (const [county, schools] of Object.entries(counties)) {
         for (const [school, status] of Object.entries(schools)) {
-          if (school.toLocaleLowerCase('en-US').includes(needle)) {
+          const names = [school, ...(status.aliases || []), status.matchedSourceName];
+          if (names.some((name) => name?.toLocaleLowerCase('en-US').includes(needle))) {
             results.push({ school, isd, county, ...status });
             if (results.length >= parsedLimit.value) break outer;
           }
         }
       }
     }
-    return cachedJson(req, res, { query, results, count: results.length, metadata: { lastUpdated: store.getData().metadata.lastUpdated } });
+    const { lastUpdated, fetchError, sourceNotices } = store.getData().metadata;
+    const notices = sourceNotices.filter((entry) => entry.schoolName.toLowerCase().includes(needle)).slice(0, parsedLimit.value);
+    return cachedJson(req, res, { query, results, count: results.length, notices, metadata: { lastUpdated, fetchError } });
   });
 
   app.get('/api/closures/isd/:isdName', (req, res) => {
     const isdName = req.params.isdName.trim();
     if (!isdName) return sendError(res, 400, 'ISD name must not be empty');
     const data = store.getData();
-    if (!data.closures[isdName]) return sendError(res, 404, 'ISD not found', { isdName });
+    if (!Object.hasOwn(data.closures, isdName)) return sendError(res, 404, 'ISD not found', { isdName });
     return cachedJson(req, res, {
       isdName, status: data.isdStatus[isdName] || null, closures: data.closures[isdName],
       metadata: { lastUpdated: data.metadata.lastUpdated }

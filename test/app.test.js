@@ -47,7 +47,7 @@ test('all public endpoints retain their response contracts', async (t) => {
 test('validates query parameters and returns consistent JSON errors', async (t) => {
   const context = await fixtureServer();
   t.after(() => context.server.close());
-  for (const route of ['/api/closures/pull-history?limit=101', '/api/closures/change-history?type=nope', '/api/closures/isd/Missing', '/missing']) {
+  for (const route of ['/api/closures/pull-history?limit=101', '/api/closures/change-history?type=nope', '/api/closures/isd/Missing', '/api/closures/isd/constructor', '/missing']) {
     const response = await context.request(route);
     assert.ok([400, 404].includes(response.status));
     const body = await response.json();

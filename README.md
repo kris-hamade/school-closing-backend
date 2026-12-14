@@ -1,6 +1,14 @@
 # School Closing Backend
 
-Express API that polls an HTML closure source, fuzzy-matches closed organizations to the Michigan district dataset, and serves the result grouped by ISD and county. The default local address is `http://localhost:3023`.
+Express API that polls [WXYZ Metro Detroit](https://www.wxyz.com/weather/school-closings-delays), retains school and organization notices, and matches reports to a Michigan directory grouped by ISD and county. The default local address is `http://localhost:3023`.
+
+## Coverage and winter checks
+
+The station is regional. A district without a match has no reported closure in this feed. Confirm decisions with the district. Individual buildings, delays and ambiguous names remain visible in `metadata.sourceNotices` even when no district is counted as closed.
+
+The December 14, 2026 directory was checked against the [Michigan EEM public data sets](https://cepi.state.mi.us/eem/PublicDatasets.aspx). All 536 Open-Active LEA districts are represented, plus three selected public school academies and seven other organizations. This is not a complete building or charter directory. Use the LEA District CSV to check official names against `states/michigan.json` and `states/michigan-aliases.json`. Compare EntityCountyName and ISD separately because ISDs can cross county lines.
+
+Before release, run `npm test`, `npm run verify:frontend` with the adjacent frontend installed, and `node test-matches.js --live` with a configured source. Compare the live notice names and dates with the station. After publishing the backend and frontend, compare [health](https://snowday.hamy.app/api/health) and [site data](https://misnowday.com/api/closures) for recent timestamps and notice parity. Allow for separate polling and cache intervals.
 
 ## Requirements
 
@@ -43,11 +51,11 @@ Allowed browser origins are `http://localhost:5173`, `http://127.0.0.1:5173`, an
 - Refresh calls share one in-flight promise, so scheduled and manual refreshes cannot overlap.
 - Polling schedules the next run only after the current attempt finishes.
 - HTTP failures are retried only for network errors, 408, 429, and 5xx responses.
-- Empty, unexpected, or wholly malformed source markup is rejected.
+- An explicit no-active-closings message in the station's closings module clears previous reports. Empty, unexpected, or wholly malformed markup is rejected.
 - A failed pull preserves the last valid closures and successful `lastUpdated`; `lastAttempt`, `fetchError`, and pull history show the failure.
 - SIGINT/SIGTERM stop polling, abort the upstream request, and drain HTTP connections.
 
-Source entries that cannot be matched and entries that match more than one dataset school are exposed in metadata for auditing. Matching remains fuzzy, so these diagnostics should be monitored when either source naming or the district dataset changes.
+Exact names and aliases take priority over normalized and fuzzy matches. Unmatched and ambiguous notices are listed separately in metadata and do not close any district. Check these lists when the source or directory changes.
 
 ## Docker
 
@@ -57,6 +65,8 @@ docker run --rm -p 3023:3023 -e CLOSING_DATA_1=https://example.com/closings scho
 ```
 
 The image uses a pinned Node/Alpine tag, installs from `package-lock.json`, runs as the unprivileged `node` user, and includes an API health check.
+
+Pull requests run the tests and exercise a local fixture in the built container. Only a successful push to `main` can publish the tested image to GHCR. The workflow tags each image with its full commit SHA and updates `latest` only for the current main commit. Use a previously verified SHA or digest for rollback. Publishing does not itself restart a running server.
 
 ## Frontend integration
 

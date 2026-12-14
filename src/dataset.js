@@ -1,4 +1,5 @@
 const fs = require('fs');
+const districtAliases = require('../states/michigan-aliases.json');
 
 function loadMichiganDataset(datasetPath) {
   let parsed;
@@ -21,7 +22,7 @@ function loadMichiganDataset(datasetPath) {
     }
   }
   if (!schools.length) throw new Error('Michigan district dataset contains no schools');
-  return schools;
+  return schools.map((item) => ({ ...item, aliases: districtAliases[item.school] || [] }));
 }
 
 module.exports = { loadMichiganDataset };

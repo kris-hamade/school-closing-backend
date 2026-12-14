@@ -2,7 +2,7 @@
 
 Base URL for local development: `http://localhost:3023`. All responses are JSON except a successful conditional request (`304`), which has no body. No authentication is currently required.
 
-Existing frontend response fields are preserved. New operational and matching-diagnostic fields are additive.
+The directory covers Michigan. The reporting feed covers Metro Detroit. A false `closed` value means there is no matched full closure. Read `originalStatus` for delays and other notices. Never infer an open school from a missing report.
 
 ## Common behavior
 
@@ -21,6 +21,8 @@ Returns `{ status: "alive", timestamp, uptime }` with 200 whenever the HTTP proc
 
 ## `GET /api/closures`
 
+Before the first successful pull, closure, summary, search and ISD lookups return 503 with `Cache-Control: no-store`. History and liveness remain available. Later pull errors retain the last good data and set `metadata.fetchError`.
+
 Returns the existing top-level shape:
 
 ```json
@@ -38,10 +40,11 @@ Returns the existing top-level shape:
     "lastUpdated": "2026-01-01T00:00:00.000Z",
     "lastAttempt": "2026-01-01T00:00:00.000Z",
     "dataSource": "https://example.com/closings",
-    "totalSchools": 548,
+    "totalSchools": 546,
     "closedSchools": 1,
     "fetchError": null,
     "pullHistory": [],
+    "sourceNotices": [{ "schoolName": "School District", "closureStatus": "Closed" }],
     "unmatchedSourceEntries": [],
     "ambiguousSourceEntries": [],
     "sourceElementCount": 1,
@@ -55,7 +58,7 @@ Returns the existing top-level shape:
 
 ## `GET /api/closures/school/:schoolName`
 
-Case-insensitive substring search. Returns `{ query, results, count, metadata: { lastUpdated } }`; each result retains `school`, `isd`, `county`, and the school status fields. `?limit=1..SEARCH_RESULT_LIMIT` is optional (default and maximum 100 unless configured). Empty, over-200-character, and invalid-limit queries return 400.
+Case-insensitive substring search across directory names, aliases and matched source names. Returns `{ query, results, count, notices, metadata: { lastUpdated, fetchError } }`. The count covers directory results. The separate notices list searches source names and includes individual buildings. The optional limit applies separately to each list (default and maximum 100 unless configured). Empty, over-200-character, and invalid-limit queries return 400.
 
 ## `GET /api/closures/isd/:isdName`
 
@@ -63,7 +66,7 @@ Exact, case-sensitive ISD lookup after normal URL decoding. Returns `{ isdName, 
 
 ## `GET /api/closures/summary`
 
-Returns `{ metadata, isdStatus, statistics }`. Statistics include `totalISDs`, `isdsFullyClosed`, `isdsPartiallyClosed`, and `isdsFullyOpen` and are calculated from the same snapshot as school totals.
+Returns `{ metadata, isdStatus, statistics }`. Statistics include `totalISDs`, `isdsFullyClosed`, `isdsPartiallyClosed`, and the legacy `isdsFullyOpen` (zero matched full closures, including districts with delays).
 
 ## `GET /api/closures/isd-status`
 
@@ -79,4 +82,4 @@ Returns status changes, added schools, and removed schools plus total counts and
 
 ## Data lifecycle and diagnostics
 
-All history is in memory and resets on process restart. A source entry is `unmatched` when no district clears both the fuzzy threshold and meaningful-overlap guard. It is `ambiguous` when the same source entry is assigned to multiple dataset schools. Ambiguity is reported rather than silently changing established match assignments; it should be reviewed before tightening matching rules.
+History resets on restart. Status transitions use `closed`, `notice` or `unreported` and include previous and current source wording. The complete deduplicated source list includes unmatched and ambiguous entries. Neither closes a directory listing. Exact names and aliases have priority. A building may have its own notice even when the district has no report. Dates and partial closures remain in the station's wording.
