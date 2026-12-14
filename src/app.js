@@ -3,7 +3,7 @@ const cors = require('cors');
 const compression = require('compression');
 const { sendError, setCacheHeaders, parseLimit } = require('./http');
 
-function createApp({ store, config, logger = console }) {
+function createApp({ store, config, logger = console, simulation }) {
   const app = express();
   app.disable('x-powered-by');
   app.use(compression());
@@ -29,6 +29,8 @@ function createApp({ store, config, logger = console }) {
     res.on('finish', () => logger.info('HTTP request', { method: req.method, path: req.originalUrl, status: res.statusCode, durationMs: Date.now() - started }));
     next();
   });
+
+  if (simulation) app.use('/simulation', simulation.router);
 
   const cachedJson = (req, res, body, maxAge = 60) => {
     const etag = setCacheHeaders(res, body, store.getData().metadata.lastUpdated, maxAge);

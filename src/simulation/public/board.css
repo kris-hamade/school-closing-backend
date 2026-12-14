@@ -1,0 +1,72 @@
+* { box-sizing: border-box }
+body { margin: 0; background: #f1f6fb; color: #122f4c; font: 16px/1.45 system-ui,sans-serif }
+.wrap { max-width: 940px; width: 92%; margin: auto }
+header { background: white; border-bottom: 1px solid #dae6f1 }
+header .wrap,.brand,.toolbar,.details,.closing,footer,button:not([hidden]) { display: flex; align-items: center; justify-content: space-between }
+header .wrap { height: 70px }
+.brand { font-size: 18px; gap: 10px; letter-spacing: -.5px }
+svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round }
+.symbols { position: absolute }
+.brand svg { width: 36px; height: 36px; color: white; background: #1961ba; padding: 4px; border-radius: 11px }
+a,button { font: 650 14px system-ui; color: #1b569b; text-decoration: none }
+a:hover { text-decoration: underline }
+a span { font-size: 17px }
+.scene { margin: 32px 0 20px; border-radius: 24px; padding: 38px; background: url('snow.svg') right bottom / auto 100% no-repeat, linear-gradient(#c9e6fc,#e8f7ff); overflow: hidden }
+.tag { background: #ffedb6; color: #7a4400; font-size: 11px; text-transform: uppercase; padding: 5px 10px; font-weight: 800; letter-spacing: 1.35px; width: fit-content; border-radius: 6px }
+h1,h2,p,ul { margin: 0 }
+h1 { font-size: clamp(31px,4.5vw,46px); letter-spacing: -.055em; line-height: 1.1; margin: 14px 0 12px }
+.scene p { color: #344f6c; font-weight: 500 }
+.board { background: white; border: 1px solid #dbe6f1; border-radius: 22px; overflow: hidden; box-shadow: 0 8px 25px #16324c08; margin-bottom: 44px }
+.toolbar,.details,footer,.closing { padding-inline: 30px; gap: 12px }
+.toolbar { padding-top: 24px }
+h2 { font-size: 23px; letter-spacing: -.7px }
+button { background: white; border: 1px solid #cbdaeb; border-radius: 10px; padding: 8px 14px; cursor: pointer; gap: 8px }
+button:hover { background: #f1f6ff }
+button i { width: 9px; height: 12px; border-inline: 3px solid }
+.paused i { border: 6px solid transparent; border-left: 9px solid; border-right: 0 }
+.details,footer { color: #536983; font-size: 14px; flex-wrap: wrap; padding-block: 6px 19px; font-variant-numeric: tabular-nums }
+em { font-style: normal; margin: 0 5px }
+b { color: #122f4c }
+.track { height: 3px; background: #e9f0fa }
+.track::after { content: ''; display: block; height: 100%; background: #3488df; transform-origin: left; animation: tick 5s linear forwards }
+@keyframes tick { from {transform: scaleX(0)} to {transform: scaleX(1)} }
+.paused .track::after { animation-play-state: paused }
+@media (prefers-reduced-motion: reduce) { .track::after { animation: none } }
+ul { padding: 0 }
+.closing { min-height: 68px; padding-block: 12px; border-bottom: 1px solid #e5ecf3 }
+.school { width: 36px; height: 36px; border-radius: 11px; background: #edf5ff; padding: 7px; color: #356ba8; flex-shrink: 0 }
+.closing strong { flex: 1; font-weight: 630; letter-spacing: -.25px }
+.text--secondary { font-size: 13px; font-weight: 700; padding: 5px 12px; border-radius: 20px; white-space: nowrap }
+.closed { background: #ffe9ea; color: #ac293b }
+.delay { background: #fff2ce; color: #87520b }
+footer { padding-block: 17px; font-size: 13px; background: #fbfdff }
+.verified { color: #076c59; font-weight: 600 }
+.verified::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 8px; background: #119c78; border-radius: 50% }
+.pending,#warning { color: #884808 }
+#warning { padding: 6px 30px }
+@media(max-width: 900px) {
+  .scene { background-size: 62% auto,cover; padding: 28px }
+}
+@media(max-width: 660px) {
+  header .wrap { height: 60px }
+  .brand { font-size: 15px; gap: 6px }
+  .brand svg { width: 28px; height: 28px }
+  .scene { margin: 16px 0; padding: 22px 18px 110px; background-size: auto 134px,cover; border-radius: 17px }
+  h1 { margin: 10px 0 7px }
+  .scene p { font-size: 14px }
+  .toolbar,.details,footer,.closing { padding-inline: 16px; gap: 7px }
+  .toolbar { padding-top: 16px }
+  .details,footer { font-size: 12px }
+  .details { padding-block: 9px 14px }
+  h2 { font-size: 20px }
+  .school { width: 29px; height: 29px; padding: 5px }
+  .closing strong { font-size: 14px }
+  .text--secondary { font-size: 12px; padding: 4px 9px }
+  button { padding: 7px 10px }
+  em { margin: 0 2px }
+}
+@media(max-width: 380px) {
+  .school { display: none }
+  .brand { font-size: 13px }
+  .scene { background-size: auto 116px,cover; padding-bottom: 100px }
+}

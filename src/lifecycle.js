@@ -5,7 +5,7 @@ const { extractClosureEntries, fetchClosureHtml } = require('./scraper');
 const { createPoller } = require('./poller');
 const { createApp } = require('./app');
 
-function createService({ config, logger = console, requester, sleep } = {}) {
+function createService({ config, logger = console, requester, sleep, getNumbers } = {}) {
   const schools = loadMichiganDataset(config.datasetPath);
   const store = new ClosureStore({ schools, publicSource: config.publicSource, matchThreshold: config.matchThreshold });
   const abortController = new AbortController();
@@ -19,7 +19,9 @@ function createService({ config, logger = console, requester, sleep } = {}) {
   };
   const refresh = () => store.refresh(load);
   const poller = createPoller({ refresh, intervalMs: config.pollIntervalMs, logger });
-  const app = createApp({ store, config, logger });
+  const simulation = config.simulationEnabled
+    ? require('./simulation').createSimulation({ logger, getNumbers }) : null;
+  const app = createApp({ store, config, logger, simulation });
   const server = http.createServer(app);
   let stopping = false;
 
@@ -30,6 +32,7 @@ function createService({ config, logger = console, requester, sleep } = {}) {
         server.once('error', reject);
         server.listen(config.port, config.host, () => { server.off('error', reject); resolve(); });
       });
+      simulation?.start(server.address());
       // Liveness is available while the initial request retries. Data routes
       // remain unavailable until a validated snapshot exists.
       try { await refresh(); }
@@ -43,6 +46,7 @@ function createService({ config, logger = console, requester, sleep } = {}) {
       if (stopping) return;
       stopping = true;
       poller.stop();
+      simulation?.stop();
       abortController.abort();
       if (!server.listening) return;
       await new Promise((resolve) => {

@@ -13,9 +13,11 @@ function childText(parent, ...classes) {
   return element ? DomUtils.textContent(element).replace(/\s+/g, ' ').trim() : '';
 }
 
-function extractClosureEntries(html) {
+function extractClosureEntries(html, { simulation = false } = {}) {
   if (typeof html !== 'string' || !html.trim()) throw new Error('Upstream returned an empty response');
   const document = parseDocument(html);
+  const marked = DomUtils.findOne((element) => Object.hasOwn(element.attribs, 'data-school-simulation'), document.children);
+  if (Boolean(marked) !== simulation) throw new Error('Unexpected simulation or live source');
   const elements = DomUtils.findAll(withClasses('closing'), document.children);
   if (!elements.length) {
     const module = DomUtils.findOne(withClasses('module--closings'), document.children);
