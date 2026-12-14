@@ -66,6 +66,8 @@ docker run --rm -p 3023:3023 -e CLOSING_DATA_1=https://example.com/closings scho
 
 The image uses a pinned Node/Alpine tag, installs from `package-lock.json`, runs as the unprivileged `node` user, and includes an API health check.
 
+The runtime working directory is `/usr/src/app`. The path `/app` points to the same files. Leave the startup command and working directory at their image defaults when possible. Existing `npm start` overrides work in either directory. Avoid mounting a volume over the application directory because it hides the packaged files. The container health check follows `PORT` (default 3023).
+
 Pull requests run the tests and exercise a local fixture in the built container. Only a successful push to `main` can publish the tested image to GHCR. The workflow tags each image with its full commit SHA and updates `latest` only for the current main commit. Use a previously verified SHA or digest for rollback. Publishing does not itself restart a running server.
 
 ## Frontend integration
