@@ -45,16 +45,22 @@ jobs:
           exit 1
       - name: Check the container with the offline closure fixture
         run: |
-          docker run --detach --name school-closing-test \
+          docker run --detach --name school-closing-test --network none \
             --volume "$PWD/test:/fixture:ro" \
+            --env SCHOOL_SIMULATION_ENABLED=true \
             --env CLOSING_DATA_1=http://127.0.0.1:31234/closings \
             school-closing-api:test sh -c 'node /fixture/fixture-upstream.js & exec node server.js'
           trap 'docker logs school-closing-test; docker rm -f school-closing-test' EXIT
           for attempt in {1..20}; do
-            if docker exec school-closing-test wget -qO- http://127.0.0.1:3023/api/health; then
+            if docker exec school-closing-test wget -qO- http://127.0.0.1:3023/api/health &&
+               docker exec school-closing-test wget -qO /dev/null http://127.0.0.1:3023/simulation/api/closures; then
               docker exec school-closing-test node -e "
                 fetch('http://127.0.0.1:3023/api/closures').then(r => r.json()).then(({metadata}) => {
-                  if (metadata.closedSchools !== 1 || metadata.sourceNotices.length !== 4) process.exit(1);
+                  if (metadata.simulated || metadata.closedSchools !== 1 || metadata.sourceNotices.length !== 4) process.exit(1);
+                })"
+              docker exec school-closing-test node -e "
+                fetch('http://127.0.0.1:3023/simulation/api/closures').then(r => r.json()).then(({metadata}) => {
+                  if (!metadata.simulated || metadata.randomSource !== 'local' || !metadata.sourceNotices.length) process.exit(1);
                 })"
               exit 0
             fi

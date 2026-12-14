@@ -39,6 +39,7 @@ function createConfig(env = process.env) {
     port: integer(env.PORT, 3023, { max: 65535 }),
     sourceUrl,
     publicSource: publicSourceName(sourceUrl),
+    simulationEnabled: env.SCHOOL_SIMULATION_ENABLED === 'true',
     datasetPath: env.MICHIGAN_DATA_PATH
       ? (path.isAbsolute(env.MICHIGAN_DATA_PATH) ? env.MICHIGAN_DATA_PATH : path.resolve(PROJECT_ROOT, env.MICHIGAN_DATA_PATH))
       : path.join(PROJECT_ROOT, 'states', 'michigan.json'),
