@@ -66,8 +66,13 @@ test('the API scrapes the fictional site every five seconds, isolated from live 
     if (++calls === 1) { numbers[0] = 11; numbers[2] = 3; }
     return numbers;
   });
-  const real = await (await request('/api/closures')).json();
   const first = await readRound(request, 1);
+  const mainResponse = await request('/api/closures');
+  assert.equal(mainResponse.headers.get('x-school-simulation'), 'true');
+  assert.equal(mainResponse.headers.get('cache-control'), 'no-store');
+  const mainPageFeed = await mainResponse.json();
+  assert.equal(mainPageFeed.metadata.simulated, true);
+  assert.equal(mainPageFeed.metadata.round, 1);
   const page = await request('/simulation');
   const html = await page.text();
   assert.equal(page.headers.get('cache-control'), 'no-store');
@@ -95,8 +100,9 @@ test('the API scrapes the fictional site every five seconds, isolated from live 
   assert.equal(second.metadata.closedSchools, 1);
   assert.equal(second.metadata.pullHistory.length, 2);
   assert.ok(Date.parse(second.metadata.lastUpdated) - Date.parse(first.metadata.lastUpdated) >= 4500);
-  assert.deepEqual((await (await request('/api/closures')).json()), real);
-  assert.deepEqual(real.metadata.sourceNotices, []);
+  const nextMainResponse = await request('/api/closures');
+  assert.equal(nextMainResponse.headers.get('x-school-simulation'), 'true');
+  assert.equal((await nextMainResponse.json()).metadata.round, 2);
   assert.equal((await request('/api/health')).status, 200);
   assert.equal((await (await request('/api/closures/school/Cloudberry')).json()).count, 0);
 });

@@ -21,7 +21,7 @@ Returns `{ status: "alive", timestamp, uptime }` with 200 whenever the HTTP proc
 
 ## Optional `GET /simulation` and `GET /simulation/api/closures`
 
-Set `SCHOOL_SIMULATION_ENABLED=true` on the backend to serve a fictional HTML notice board and the JSON snapshot scraped from it. Both are public, marked `X-School-Simulation: true` and served with `Cache-Control: no-store`. When disabled, both return 404. When enabled, the test API returns 503 until the first successful test scrape or if the latest test scrape failed.
+Set `SCHOOL_SIMULATION_ENABLED=true` on the backend to serve a fictional HTML notice board and the JSON snapshot scraped from it. The normal `GET /api/closures` also returns that snapshot while enabled, so the existing dashboard exercises its normal fetch, display, search and refresh code. Its response carries `metadata.simulated`, `X-School-Simulation: true`, `X-Robots-Tag: noindex, nofollow` and `Cache-Control: no-store`. The dashboard shows a prominent fictional-data warning. When disabled, the main endpoint returns WXYZ data as usual, and the separate simulator URLs return 404. Test responses return 503 until the first successful test scrape or after a failed one.
 
 The test response has the shape of `/api/closures` with a separate directory of 36 fictional schools. Check `metadata.simulated === true`, `metadata.round` (increments every five seconds per process), `metadata.randomSource` (`pg.hamy.app` or `local`) and `metadata.sourceNotices` (1–12 reports). The live API, its history and health are independent. Keep `CLOSING_DATA_1` pointed at the real station.
 

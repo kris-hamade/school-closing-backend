@@ -80,7 +80,7 @@ SCHOOL_SIMULATION_ENABLED=true
 
 - Open [the fictional school board](https://snowday.hamy.app/simulation) or [its test API](https://snowday.hamy.app/simulation/api/closures). Locally, use the same paths on `http://localhost:3023`. If a reverse proxy only forwards `/api`, also forward `/simulation` and its subpaths to this container.
 - Every five seconds the backend picks 1–12 of 36 fictional schools and assigns closures or one- or two-hour delays. It requests the HTML board over the container's own HTTP listener, parses it and matches it against a separate directory. Check the round number, timestamp and “Read by test API” indicator. Pause freezes your browser view only.
-- The main feed, health and Michigan school search stay independent. The public scraper rejects the simulation page. No extra service or port is required. The test URLs are public when enabled.
+  - With the flag enabled, the normal `/api/closures` response switches to the fictional snapshot. This makes the existing dashboard, search, counts and refresh cycle exercise the simulator. A visible warning marks the page as test data. Health still reports the real WXYZ poll. The public scraper rejects the simulation page. No extra service or port is required. The test URLs are public when enabled.
 - Each enabled instance requests 25 numbers from `https://pg.hamy.app/v1/entropy/uint32?count=25` once per round (about 12 requests/minute, even without viewers). No school or viewer data is sent. Unavailable or malformed batches use local Node randomness.
 - To turn it off, set `SCHOOL_SIMULATION_ENABLED=false` or remove the variable and recreate the container. Both test URLs return 404, and the generation and polling stop.
 
