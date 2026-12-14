@@ -29,6 +29,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build --tag school-closing-api:test .
+      - name: Verify the deployed working directory and npm startup override
+        run: |
+          docker run --detach --name school-closing-legacy \
+            --workdir /usr/src/app --env PORT=3025 \
+            school-closing-api:test npm start
+          trap 'docker logs school-closing-legacy; docker rm -f school-closing-legacy' EXIT
+          docker exec --workdir /app school-closing-legacy node -e "require('./package.json'); require('./server.js')"
+          for attempt in {1..20}; do
+            if docker exec school-closing-legacy wget -qO- http://127.0.0.1:3025/api/live; then
+              exit 0
+            fi
+            sleep 1
+          done
+          exit 1
       - name: Check the container with the offline closure fixture
         run: |
           docker run --detach --name school-closing-test \
